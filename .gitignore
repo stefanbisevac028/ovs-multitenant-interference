@@ -1,0 +1,6 @@
+# Rad i radni fajlovi se ne objavljuju u repozitorijumu
+paper/
+mapping_*.csv
+.DS_Store
+__pycache__/
+*.pyc
