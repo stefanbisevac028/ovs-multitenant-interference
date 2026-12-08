@@ -1,5 +1,5 @@
 #!/bin/bash
-# Revizija 3 (8. 12. 2026): snimak stanja uz svako merenje (recenzentske tacke 20 i 35), samo cita.
+# Snimak stanja uz svako dodatno merenje (raspored po redovima i jezgrima, OVS runtime), samo cita.
 #   sudo scripts/extra_snapshot.sh <dir_merenja> <pre|post>
 # Pise <dir>/extra_<tag>.txt: brojaci po redu kartice (ethtool -S), RSS kljuc i tabela (ethtool -x),
 # offload (ethtool -k), prekidi, softirq i softnet po CPU-u, RPS maske, cpuset i OVS runtime

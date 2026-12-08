@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""Revision campaign r3 (8 Dec 2026, reviewer items 18, 20, 22, 35) and the measured queue map of the
+"""Additional measurements (hash realizations, A3r, per-run placement and OVS runtime) and the measured queue map of the
 original campaign.
 
-Input:  data/raw/index/revision_r3_runs.csv, data/raw/revision_r3/<run>/{server,generator}/...
+Input:  data/raw/index/additional_runs.csv, data/raw/additional/<run>/{server,generator}/...
         data/raw/index/interference_runs.csv (original campaign, for the queue map)
-Output (results/tables/review/):
-  r3_runs.csv          per run and observed tenant: window-aligned delivery, latency loss, p50,
+Output (results/tables/supplementary/):
+  additional_runs.csv          per run and observed tenant: window-aligned delivery, latency loss, p50,
                        packets per NIC receive queue, CPUs with softnet processing/drops
-  r3_cells.csv         medians per cell (variant, cfg, port set, load)
-  r3_tests.csv         450 kpps: A2 and A4 versus A0 per cell, set and tenant (Mann-Whitney, Holm, Cliff's delta),
+  additional_cells.csv         medians per cell (variant, cfg, port set, load)
+  additional_tests.csv         450 kpps: A2 and A4 versus A0 per cell, set and tenant (Mann-Whitney, Holm, Cliff's delta),
                        and A3r versus A4
-  r3_runtime.csv       OVS runtime and offload settings recorded with every run (item 35)
+  additional_runtime.csv       OVS runtime and offload settings recorded with every run (item 35)
   queue_map_original.csv  original campaign: receive queues used and CPUs with softnet drops, per cell
 
-  python3 analysis/11_revision_r3.py
+  python3 analysis/11_additional_measurements.py
 """
 import csv, gzip, json, os, re, statistics as st, sys
 import numpy as np
@@ -21,7 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import RAW, INDEX, TAB
 from stats import mann_whitney, cliffs_delta, holm
 
-OUT = os.path.join(TAB, "review")
+OUT = os.path.join(TAB, "supplementary")
 os.makedirs(OUT, exist_ok=True)
 med = lambda xs: st.median(xs) if xs else None
 
@@ -82,7 +82,7 @@ def placement(d):
     return rq, drop, b
 
 
-IDX = [r for r in csv.DictReader(open(os.path.join(INDEX, "revision_r3_runs.csv"))) if r["status"] == "ok"]
+IDX = [r for r in csv.DictReader(open(os.path.join(INDEX, "additional_runs.csv"))) if r["status"] == "ok"]
 rows, runtime = [], []
 for r in IDX:
     d = os.path.join(RAW, r["run"])
@@ -103,8 +103,8 @@ for r in IDX:
                             cache_hit_rate=(re.search(r"hit-rate:([\d.]+%)", t0) or [None, ""])[1],
                             gro=k.get("generic-receive-offload"), gso=k.get("generic-segmentation-offload"),
                             tso=k.get("tcp-segmentation-offload"), lro=k.get("large-receive-offload")))
-write("r3_runs.csv", rows)
-write("r3_runtime.csv", runtime)
+write("additional_runs.csv", rows)
+write("additional_runtime.csv", runtime)
 
 cells = []
 for key in sorted({(x["variant"], x["cfg"], x["set"], x["load_pps"]) for x in rows}):
@@ -118,7 +118,7 @@ for key in sorted({(x["variant"], x["cfg"], x["set"], x["load_pps"]) for x in ro
                       p50_ms_t3=round(med(g(3, "p50_us")) / 1e3, 3) if g(3, "p50_us") else "",
                       rx_queues=" | ".join(sorted({re.sub(r":\d+", "", y["rx_queue_pkts"]) for y in x if y["tenant"] == 2})),
                       drop_cpus=" | ".join(sorted({re.sub(r":\d+", "", y["softnet_drop_cpus"]) for y in x if y["tenant"] == 2}))))
-write("r3_cells.csv", cells)
+write("additional_cells.csv", cells)
 
 tests = []
 sel = lambda v, c, s, t: [y["delivery"] for y in rows if (y["variant"], y["cfg"], y["set"], y["load_pps"], y["tenant"]) == (v, c, s, "450000", t)]
@@ -136,7 +136,7 @@ for c in ("same", "diff"):
         a, b = sel("A3r", c, "s1", t), sel("A4", c, "s1", t)
         tests.append(dict(comparison="A3r vs A4", cfg=c, set="s1", tenant=t, median_a=round(med(a), 4), median_b=round(med(b), 4),
                           p=mann_whitney(a, b), cliffs_delta=round(cliffs_delta(a, b), 3), p_holm=""))
-write("r3_tests.csv", tests)
+write("additional_tests.csv", tests)
 
 # measured queue map of the original campaign (nic_rxq_pkts and softnet were recorded in every ovs.jsonl)
 ORIG = list(csv.DictReader(open(os.path.join(INDEX, "interference_runs.csv"))))

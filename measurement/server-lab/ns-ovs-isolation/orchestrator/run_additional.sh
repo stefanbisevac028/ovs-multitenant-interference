@@ -1,12 +1,12 @@
 #!/bin/bash
-# Revizija 3 (8. 12. 2026): dodatna merenja po recenziji, kernel 6.8.0-142, bpf-2.0.6.124, profil kao u radu.
+# Dodatna merenja: kernel 6.8.0-142, bpf-2.0.6.124, profil kao u radu.
 # Pokrece se NA SERVERU (nohup setsid). Uzak RPS kartice (0000) za sve; lab se na kraju vraca u A2.
-#  - tacka 18: skupovi portova s1..s3 (r3_ports.env), konfiguracije same i diff, varijante A0, A2, A4
+#  - realizacije hesa: skupovi portova s1..s3 (additional_ports.env), konfiguracije same i diff, varijante A0, A2, A4
 #              (redosled varijanti nasumican po skupu), intenziteti 0 i 450 kpps, 10 ponavljanja;
-#  - tacka 22: A3r = A3 + RPS na uplink0 sa ZAJEDNICKOM maskom svih jezgara tenanata (4-6,12-14 = 7070),
+#  - isti CPU budzet: A3r = A3 + RPS na uplink0 sa ZAJEDNICKOM maskom svih jezgara tenanata (4-6,12-14 = 7070),
 #              tj. isti skup jezgara kao A4, ali bez raspodele po tenantu; skup s1, same i diff, 0 i 450 kpps;
-#  - tacke 20 i 35: extra_snapshot.sh uz svako merenje (u e1_r3.sh).
-#   ./run_r3.sh [ponavljanja] [trajanje_s]          (smoke: SMOKE=1 ./run_r3.sh "1" 10)
+#  - uz svako merenje: extra_snapshot.sh uz svako merenje (u additional_cell.sh).
+#   ./run_additional.sh [ponavljanja] [trajanje_s]          (smoke: SMOKE=1 ./run_additional.sh "1" 10)
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 [ "$(hostname)" = "${SRV_HOSTNAME:-server}" ] || { echo "pokrece se samo na serveru"; exit 1; }
@@ -44,15 +44,15 @@ for S in $SETS; do
   for V in $(printf '%s\n' A0 A2 A4 | python3 -c "import sys,random;l=sys.stdin.read().split();random.shuffle(l);print(' '.join(l))"); do
     echo "================ $V $S $(date) ================"
     setupv $V
-    VARIANT=$V SET=$S "$HERE/e1_r3.sh" same "$RATES" "$REPS" $DUR
-    VARIANT=$V SET=$S "$HERE/e1_r3.sh" diff "$RATES" "$REPS" $DUR
+    VARIANT=$V SET=$S "$HERE/additional_cell.sh" same "$RATES" "$REPS" $DUR
+    VARIANT=$V SET=$S "$HERE/additional_cell.sh" diff "$RATES" "$REPS" $DUR
     backv $V
   done
 done
 echo "================ A3r s1 $(date) ================"
 setupv A3r
-VARIANT=A3r SET=s1 "$HERE/e1_r3.sh" same "$RATES" "$REPS" $DUR
-VARIANT=A3r SET=s1 "$HERE/e1_r3.sh" diff "$RATES" "$REPS" $DUR
+VARIANT=A3r SET=s1 "$HERE/additional_cell.sh" same "$RATES" "$REPS" $DUR
+VARIANT=A3r SET=s1 "$HERE/additional_cell.sh" diff "$RATES" "$REPS" $DUR
 backv A3r
 nic narrow; check
 echo "SVE GOTOVO $(date)"
