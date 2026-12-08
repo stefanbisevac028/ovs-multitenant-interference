@@ -73,3 +73,24 @@ bash analysis/run_all.sh
 | `08_paper_figures.py` | slike iz sekcije 5 rada: `k5_toplotna_mapa.pdf` (sl. 3), `k5_deljeno_jezgro.pdf` (sl. 4), `k5_okviri_tcp.pdf` (sl. 5), `k5_zakon_cena.pdf` (sl. 6) |
 
 
+
+## Revision campaign r3 (8 December 2026)
+
+Additional measurements requested in the internal review, on the same testbed and configuration as the
+main campaign (kernel 6.8.0-142, NIC firmware bpf-2.0.6.124, rings 4096, 4 queues, coalescing 50 µs/64,
+narrow RPS `0000`). 400 runs (399 complete), stored in `data/raw/revision_r3/<cell>/<port set>/<variant>/`
+and indexed in `data/raw/index/revision_r3_runs.csv`.
+
+- Hash realizations: three new source-port sets per cell (shared queue 0, 1, 2; load flow in its own
+  queue), variants A0, A2, A4, target 0 and 450 kpps, 10 repetitions.
+- Same CPU budget: variant A3r = A3 plus one shared RPS mask over the tenants' cores (4–6, 12–14), i.e.
+  the same cores as A4 without per-tenant assignment (port set s1).
+- With every run `server/extra_{pre,post}.txt.gz` record per-queue NIC counters, interrupts, softirq and
+  softnet per CPU, the RSS key, offload settings (`ethtool -k`) and the OVS runtime (dpif/show,
+  upcall/show, other_config) of tier0 and tier1.
+
+Scripts: `measurement/server-lab/ns-ovs-isolation/orchestrator/run_r3.sh`, `e1_r3.sh`, `r3_ports.env`,
+`rss_probe_r3.sh`, `pick_ports_r3.py`, `scripts/extra_snapshot.sh`. Analysis:
+`python3 analysis/11_revision_r3.py` → `results/tables/review/r3_*.csv` and
+`results/tables/review/queue_map_original.csv` (receive queues and drop CPUs of the main campaign, from the
+per-queue counters recorded in every `ovs.jsonl`).
