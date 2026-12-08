@@ -2,10 +2,9 @@
 
 Podaci, merne skripte i analiza za rad *„Inter-Tenant Interference in Multi-Tenant Open vSwitch
 Kernel-Datapath Infrastructure: Mechanisms, Patterns, and the Cost of Isolation“*. Repozitorijum sadrži
-sva merenja brze putanje korišćena u radu: glavnu kampanju (2060 merenja, 18–22. 11. 2026) i dodatnu
-kampanju r3 po internoj recenziji (400 merenja, 8. 12. 2026; nove realizacije heša, izmerena mapa
-tok → red → jezgro, varijanta A3r, OVS runtime), čiji rezultati potvrđuju nalaze glavne kampanje i ne
-menjaju zaključke rada. Uz podatke su skripte kojima su merenja izvedena i
+sva merenja brze putanje korišćena u radu: glavna merenja (2060) i dodatna merenja (400) sa novim
+realizacijama heša, izmerenom mapom tok → red → jezgro, varijantom A3r i zapisom OVS runtime-a, čiji
+rezultati potvrđuju nalaze glavnih merenja. Uz podatke su skripte kojima su merenja izvedena i
 skripte koje iz sirovih podataka ponovo prave sve tabele i slike.
 
 ## Varijante
@@ -27,7 +26,7 @@ skripte koje iz sirovih podataka ponovo prave sve tabele i slike.
 | `data/raw/tcp/` | isto, TCP opterećujući tok | A0, A2, A4 | TCP 64 B (segmenti fiksnog toka sa RST zastavicom, bez veze) |
 | `data/raw/self_load/` | opterećujući tenant sam (samoopterećenje) | A0, A2, A4 | 50–450 kpps, uzak RPS |
 | `data/raw/cpu_budget/` | CPU vreme po paketu (CPU budžet) | A0, A1, A2 | jedan tok 64 B, 100–250 kpps, uzak RPS |
-| `data/raw/revision_r3/` | kampanja r3: isto kao `interference_2x2` (uzak RPS) sa tri nova skupa portova po ćeliji, plus A3r | A0, A2, A4, A3r | isti / različiti red; 0 i 450 kpps; snimak redova, prekida, softirq-a i OVS runtime-a uz svako merenje |
+| `data/raw/revision_r3/` | dodatna merenja: isto kao `interference_2x2` (uzak RPS) sa tri nova skupa portova po ćeliji, plus A3r | A0, A2, A4, A3r | isti / različiti red; 0 i 450 kpps; snimak redova, prekida, softirq-a i OVS runtime-a uz svako merenje |
 
 Osnovni okvir je 64 B; gornja veličina okvira je 1400 B (blizu MTU-a od 1500 B, uz zaglavlja). Veličine
 okvira uključuju FCS od 4 B (TRex ga dodaje na generisani paket). Svako merenje traje 15 s posle 2 s zagrevanja, sa 10 ponavljanja po ćeliji i slučajnim
@@ -79,12 +78,12 @@ bash analysis/run_all.sh
 
 
 
-## Kampanja r3 (8. 12. 2026)
+## Dodatna merenja
 
-Dodatna merenja tražena u internoj recenziji, na istom testbedu i u istoj konfiguraciji kao glavna
-kampanja (kernel 6.8.0-142, firmware bpf-2.0.6.124, prstenovi 4096, 4 reda, coalescing 50 µs/64, uzak RPS
-`0000`). 400 merenja (399 ispravnih) u `data/raw/revision_r3/<ćelija>/<skup portova>/<varijanta>/`,
-indeks `data/raw/index/revision_r3_runs.csv`, mapa portova na redove `revision_r3_rss_map.csv`.
+Na istom testbedu i u istoj konfiguraciji kao glavna merenja (kernel 6.8.0-142, firmware bpf-2.0.6.124,
+prstenovi 4096, 4 reda, coalescing 50 µs/64, uzak RPS `0000`). 400 merenja (399 ispravnih) u
+`data/raw/revision_r3/<ćelija>/<skup portova>/<varijanta>/`, indeks
+`data/raw/index/revision_r3_runs.csv`, mapa portova na redove `revision_r3_rss_map.csv`.
 
 - Realizacije heša: tri nova skupa izvornih portova po ćeliji (deljeni red 0, 1, 2; opterećujući tok u
   svom redu), varijante A0, A2, A4, ciljno 0 i 450 kpps, 10 ponavljanja.
@@ -97,5 +96,5 @@ indeks `data/raw/index/revision_r3_runs.csv`, mapa portova na redove `revision_r
 Skripte: `measurement/server-lab/ns-ovs-isolation/orchestrator/run_r3.sh`, `e1_r3.sh`, `r3_ports.env`,
 `rss_probe_r3.sh`, `pick_ports_r3.py`, `scripts/extra_snapshot.sh`. Analiza:
 `python3 analysis/11_revision_r3.py` → `results/tables/review/r3_*.csv` i
-`results/tables/review/queue_map_original.csv` (prijemni redovi i jezgra sa odbacivanjem u glavnoj
-kampanji, iz brojača po redu zabeleženih u svakom `ovs.jsonl`).
+`results/tables/review/queue_map_original.csv` (prijemni redovi i jezgra sa odbacivanjem u glavnim
+merenjima, iz brojača po redu zabeleženih u svakom `ovs.jsonl`).
