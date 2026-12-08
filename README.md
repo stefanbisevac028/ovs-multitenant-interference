@@ -1,9 +1,12 @@
 # Interferencija tenanata u multitenant Open vSwitch okruženju
 
-Podaci, merne skripte i analiza za rad *„Interferencija u multitenant Open vSwitch okruženju:
-mehanizam, zakonitosti i kontrola gubitaka na brzoj putanji“*. Repozitorijum sadrži sva merenja brze
-putanje korišćena u radu (2060 merenja), skripte kojima su izvedena i skripte koje iz sirovih podataka
-ponovo prave sve tabele i slike.
+Podaci, merne skripte i analiza za rad *„Inter-Tenant Interference in Multi-Tenant Open vSwitch
+Kernel-Datapath Infrastructure: Mechanisms, Patterns, and the Cost of Isolation“*. Repozitorijum sadrži
+sva merenja brze putanje korišćena u radu: glavnu kampanju (2060 merenja, 18–22. 11. 2026) i dodatnu
+kampanju r3 po internoj recenziji (400 merenja, 8. 12. 2026; nove realizacije heša, izmerena mapa
+tok → red → jezgro, varijanta A3r, OVS runtime), čiji rezultati potvrđuju nalaze glavne kampanje i ne
+menjaju zaključke rada. Uz podatke su skripte kojima su merenja izvedena i
+skripte koje iz sirovih podataka ponovo prave sve tabele i slike.
 
 ## Varijante
 
@@ -24,10 +27,12 @@ ponovo prave sve tabele i slike.
 | `data/raw/tcp/` | isto, TCP opterećujući tok | A0, A2, A4 | TCP 64 B (segmenti fiksnog toka sa RST zastavicom, bez veze) |
 | `data/raw/self_load/` | opterećujući tenant sam (samoopterećenje) | A0, A2, A4 | 50–450 kpps, uzak RPS |
 | `data/raw/cpu_budget/` | CPU vreme po paketu (CPU budžet) | A0, A1, A2 | jedan tok 64 B, 100–250 kpps, uzak RPS |
+| `data/raw/revision_r3/` | kampanja r3: isto kao `interference_2x2` (uzak RPS) sa tri nova skupa portova po ćeliji, plus A3r | A0, A2, A4, A3r | isti / različiti red; 0 i 450 kpps; snimak redova, prekida, softirq-a i OVS runtime-a uz svako merenje |
 
-Osnovni okvir je 64 B; gornja veličina okvira je 1400 B (blizu MTU-a od 1500 B, uz zaglavlja). Svako merenje traje 15 s posle 2 s zagrevanja, sa 10 ponavljanja po ćeliji i slučajnim
-redosledom intenziteta. Platforma: server AMD Ryzen 7 2700X, Ubuntu 24.04 (kernel 6.8), OVS 3.3.9,
-Netronome Agilio CX 2×10G (firmware `bpf`, bez ntuple filtera); generator Intel i3-9100F sa TRex v3.06
+Osnovni okvir je 64 B; gornja veličina okvira je 1400 B (blizu MTU-a od 1500 B, uz zaglavlja). Veličine
+okvira uključuju FCS od 4 B (TRex ga dodaje na generisani paket). Svako merenje traje 15 s posle 2 s zagrevanja, sa 10 ponavljanja po ćeliji i slučajnim
+redosledom intenziteta. Platforma: server AMD Ryzen 7 2700X, Ubuntu 24.04 (kernel 6.8.0-142), OVS 3.3.9,
+Netronome Agilio CX 2×25GbE u režimu 2×10G (firmware `bpf-2.0.6.124`, bez ntuple filtera); generator Intel i3-9100F sa TRex v3.06
 (af_packet) i Mellanox ConnectX.
 
 ## Struktura
@@ -74,23 +79,23 @@ bash analysis/run_all.sh
 
 
 
-## Revision campaign r3 (8 December 2026)
+## Kampanja r3 (8. 12. 2026)
 
-Additional measurements requested in the internal review, on the same testbed and configuration as the
-main campaign (kernel 6.8.0-142, NIC firmware bpf-2.0.6.124, rings 4096, 4 queues, coalescing 50 µs/64,
-narrow RPS `0000`). 400 runs (399 complete), stored in `data/raw/revision_r3/<cell>/<port set>/<variant>/`
-and indexed in `data/raw/index/revision_r3_runs.csv`.
+Dodatna merenja tražena u internoj recenziji, na istom testbedu i u istoj konfiguraciji kao glavna
+kampanja (kernel 6.8.0-142, firmware bpf-2.0.6.124, prstenovi 4096, 4 reda, coalescing 50 µs/64, uzak RPS
+`0000`). 400 merenja (399 ispravnih) u `data/raw/revision_r3/<ćelija>/<skup portova>/<varijanta>/`,
+indeks `data/raw/index/revision_r3_runs.csv`, mapa portova na redove `revision_r3_rss_map.csv`.
 
-- Hash realizations: three new source-port sets per cell (shared queue 0, 1, 2; load flow in its own
-  queue), variants A0, A2, A4, target 0 and 450 kpps, 10 repetitions.
-- Same CPU budget: variant A3r = A3 plus one shared RPS mask over the tenants' cores (4–6, 12–14), i.e.
-  the same cores as A4 without per-tenant assignment (port set s1).
-- With every run `server/extra_{pre,post}.txt.gz` record per-queue NIC counters, interrupts, softirq and
-  softnet per CPU, the RSS key, offload settings (`ethtool -k`) and the OVS runtime (dpif/show,
-  upcall/show, other_config) of tier0 and tier1.
+- Realizacije heša: tri nova skupa izvornih portova po ćeliji (deljeni red 0, 1, 2; opterećujući tok u
+  svom redu), varijante A0, A2, A4, ciljno 0 i 450 kpps, 10 ponavljanja.
+- Isti CPU budžet: varijanta A3r = A3 + jedna zajednička RPS maska na jezgrima tenanata (4–6, 12–14),
+  tj. ista jezgra kao A4, ali bez dodele po tenantu (skup s1).
+- Uz svako merenje `server/extra_{pre,post}.txt.gz`: brojači po prijemnom redu kartice, prekidi, softirq i
+  softnet po CPU-u, RSS ključ, offload podešavanja (`ethtool -k`) i OVS runtime (dpif/show, upcall/show,
+  other_config) za tier0 i tier1.
 
-Scripts: `measurement/server-lab/ns-ovs-isolation/orchestrator/run_r3.sh`, `e1_r3.sh`, `r3_ports.env`,
-`rss_probe_r3.sh`, `pick_ports_r3.py`, `scripts/extra_snapshot.sh`. Analysis:
-`python3 analysis/11_revision_r3.py` → `results/tables/review/r3_*.csv` and
-`results/tables/review/queue_map_original.csv` (receive queues and drop CPUs of the main campaign, from the
-per-queue counters recorded in every `ovs.jsonl`).
+Skripte: `measurement/server-lab/ns-ovs-isolation/orchestrator/run_r3.sh`, `e1_r3.sh`, `r3_ports.env`,
+`rss_probe_r3.sh`, `pick_ports_r3.py`, `scripts/extra_snapshot.sh`. Analiza:
+`python3 analysis/11_revision_r3.py` → `results/tables/review/r3_*.csv` i
+`results/tables/review/queue_map_original.csv` (prijemni redovi i jezgra sa odbacivanjem u glavnoj
+kampanji, iz brojača po redu zabeleženih u svakom `ovs.jsonl`).
