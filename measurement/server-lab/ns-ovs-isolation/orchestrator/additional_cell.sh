@@ -1,11 +1,11 @@
 #!/bin/bash
-# Revizija 3 (8. 12. 2026): isto merenje kao run_interference.sh (opterecujuci tenant 1, posmatrani 2 i 3,
+# Dodatna merenja: isto merenje kao run_interference.sh (opterecujuci tenant 1, posmatrani 2 i 3,
 # reflektor, PRE/POST/PAUSE, 64 B, BG 20 kpps, LAT 1000 pps), uz tri razlike:
-#  - izvorni portovi iz r3_ports.env, skup SET (s1..s3) po konfiguraciji (nove RSS realizacije),
+#  - izvorni portovi iz additional_ports.env, skup SET (s1..s3) po konfiguraciji (nove RSS realizacije),
 #  - uz svako merenje scripts/extra_snapshot.sh pre i posle (brojaci po redu, prekidi, softirq, OVS runtime),
-#  - imena r3_*, spisak results/raw/r3_runs.csv (stari interference_runs.csv se ne dira); postojeci direktorijum
+#  - imena add_*, spisak results/raw/add_runs.csv (stari interference_runs.csv se ne dira); postojeci direktorijum
 #    merenja se nikad ne brise, nego se to merenje preskace.
-# Pokrece se NA SERVERU:  VARIANT=A2 SET=s1 ./e1_r3.sh same|diff "<intenziteti>" "<ponavljanja>" [trajanje_s]
+# Pokrece se NA SERVERU:  VARIANT=A2 SET=s1 ./additional_cell.sh same|diff "<intenziteti>" "<ponavljanja>" [trajanje_s]
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 [ "$(hostname)" = "${SRV_HOSTNAME:-server}" ] || { echo "pokrece se samo na serveru"; exit 1; }
@@ -13,10 +13,10 @@ KA="-o ServerAliveInterval=10 -o ServerAliveCountMax=3 -o BatchMode=yes"
 cd "$HOME"; TG="$KA -i ${SSH_KEY:-$HOME/.ssh/id_ed25519} ${GEN_HOST:-user@generator}"
 SD=server-lab/ns-ovs-isolation; TD=traffic-generator/ns-ovs-isolation
 CFG=${1:?same|diff}; RATES=${2:?intenziteti}; REPS=${3:?ponavljanja}; DUR=${4:-15}
-SET=${SET:?s1|s2|s3}; VARIANT=${VARIANT:?oznaka}; PREFIX=${PREFIX:-r3}
+SET=${SET:?s1|s2|s3}; VARIANT=${VARIANT:?oznaka}; PREFIX=${PREFIX:-add}
 BG_PPS=20000; LAT_PPS=1000; FRAME=64; L_FRAME=64; L_PROTO=udp
 PRE=2; POST=3; PAUSE=3
-source "$HERE/r3_ports.env"
+source "$HERE/additional_ports.env"
 eval "L_SPORT=\$${CFG}_${SET}_L_SPORT T2_BG=\$${CFG}_${SET}_T2_BG T2_LAT=\$${CFG}_${SET}_T2_LAT T3_BG=\$${CFG}_${SET}_T3_BG T3_LAT=\$${CFG}_${SET}_T3_LAT"
 BG_MBPS=$(python3 -c "print(round($BG_PPS * $FRAME * 8 / 1e6, 4))")
 OBS="2 3"; CSV=$SD/results/raw/${PREFIX}_runs.csv

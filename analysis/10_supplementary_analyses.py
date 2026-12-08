@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Dodatne analize za odgovor recenzentima (sekcija 4 sumarnog pregleda, 6. 12. 2026).
+"""Dodatne analize: osetljivost imenioca, cenzurisanje p50, latencija A4, model, drift i mapa odbacivanja.
 
 Ulaz: results/processed/{interference,self_load}_runs.csv, rev_model.csv i sirovi
 data/raw/<run>/generator/tenantN.json (histogrami kasnjenja).
-Izlaz (results/tables/review/):
+Izlaz (results/tables/supplementary/):
   denominator_sensitivity.csv  stari (opackets/elapsed_s) i novi (isti prozor) imenilac isporuke
   latency_censoring.csv        broj p50 uzoraka, pokrivenost histograma, P(RTT <= t) prema poslatim probama
   a4_latency_slo.csv           p50 i udeo proba u roku od 1 ms po tenantu i ponavljanju (450 kpps)
@@ -12,14 +12,14 @@ Izlaz (results/tables/review/):
   drift_check.csv              prva prema drugoj polovini ponavljanja unutar bloka (450 kpps)
   drop_cpu_map.csv             na kojim jezgrima nastaju softnet odbacivanja (450 kpps)
 
-  python3 analysis/10_review_analyses.py
+  python3 analysis/10_supplementary_analyses.py
 """
 import csv, json, math, os, statistics as st, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import PROC, TAB, RAW
 from stats import mann_whitney
 
-OUT = os.path.join(TAB, "review")
+OUT = os.path.join(TAB, "supplementary")
 os.makedirs(OUT, exist_ok=True)
 f = lambda x: float(x) if x not in ("", None) else None
 R = list(csv.DictReader(open(os.path.join(PROC, "interference_runs.csv"))))
