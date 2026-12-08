@@ -1,0 +1,30 @@
+experiment,group,variant,runs,rx_queues,softnet_drop_cpus
+frame_size,frame-1400B,A0,10,q3,
+frame_size,frame-1400B,A2,10,q3,cpu3
+frame_size,frame-1400B,A4,10,q3,
+frame_size,frame-512B,A0,10,q3,
+frame_size,frame-512B,A2,10,q3,cpu3
+frame_size,frame-512B,A4,10,q3,
+interference_2x2,rps-narrow_queue-diff,A0,10,q0 q1 q2,
+interference_2x2,rps-narrow_queue-diff,A1,10,q0 q1 q2,
+interference_2x2,rps-narrow_queue-diff,A2,10,q0 q1 q2,cpu1
+interference_2x2,rps-narrow_queue-diff,A3,10,q0 q1 q2,cpu1
+interference_2x2,rps-narrow_queue-diff,A4,10,q0 q1 q2,
+interference_2x2,rps-narrow_queue-same,A0,10,q3,
+interference_2x2,rps-narrow_queue-same,A1,10,q3,
+interference_2x2,rps-narrow_queue-same,A2,10,q3,cpu3
+interference_2x2,rps-narrow_queue-same,A3,10,q3,cpu3
+interference_2x2,rps-narrow_queue-same,A4,10,q3,
+interference_2x2,rps-wide_queue-diff,A0,10,q0 q1 q2,
+interference_2x2,rps-wide_queue-diff,A1,10,q0 q1 q2,
+interference_2x2,rps-wide_queue-diff,A2,10,q0 q1 q2,cpu3
+interference_2x2,rps-wide_queue-diff,A3,10,q0 q1 q2,cpu3
+interference_2x2,rps-wide_queue-diff,A4,10,q0 q1 q2,
+interference_2x2,rps-wide_queue-same,A0,10,q3,cpu3
+interference_2x2,rps-wide_queue-same,A1,10,q3,cpu3
+interference_2x2,rps-wide_queue-same,A2,10,q3,cpu3
+interference_2x2,rps-wide_queue-same,A3,10,q3,cpu3
+interference_2x2,rps-wide_queue-same,A4,10,q3,
+tcp,tcp-64B,A0,10,q3,
+tcp,tcp-64B,A2,10,q3,cpu3
+tcp,tcp-64B,A4,10,q3,
