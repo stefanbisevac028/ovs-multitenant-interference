@@ -1,0 +1,29 @@
+% Figure 2: testbed, compact two-row layout. Build: pdflatex fig2_testbed.tex
+\documentclass[border=3pt]{standalone}
+\usepackage[T1]{fontenc}\usepackage{lmodern}\usepackage{tikz}\usetikzlibrary{positioning,fit,calc}\usepackage{xcolor}\definecolor{svc}{HTML}{D9F0D3}\definecolor{tone}{HTML}{DCEAF7}\definecolor{tzero}{HTML}{FDE4C8}\definecolor{nic}{HTML}{EEEEEE}\definecolor{gen}{HTML}{F3E1F0}
+\begin{document}
+\begin{tikzpicture}[font=\footnotesize,
+  box/.style={draw, rounded corners=2pt, align=center, minimum height=7mm, inner sep=3pt},
+  ns/.style={draw, dashed, rounded corners=4pt, inner sep=4pt}, link/.style={-, thick}]
+  % generator (top row)
+  \node[box, fill=gen, minimum width=34mm] (trex) {TRex v3.06 (3 containers)\\ trex1--trex3, af\_packet};
+  \node[box, fill=gen, right=4mm of trex, minimum width=20mm] (brtrex) {OVS \texttt{br-trex}};
+  \node[box, fill=nic, right=4mm of brtrex, minimum width=24mm] (cx) {ConnectX (mlx4) 10G\\ \texttt{enp1s0}};
+  \draw[link] (trex) -- (brtrex) -- (cx);
+  \node[ns, fit=(trex)(brtrex)(cx), label={[font=\scriptsize]above:Traffic generator (Intel Core i3-9100F, Ubuntu 22.04, OVS 2.17)}] {};
+  % server (bottom rows)
+  \node[box, fill=nic, below=16mm of cx, minimum width=34mm] (nfp) {Agilio CX 2$\times$25GbE, 2$\times$10G fw\\ \texttt{enp5s0np0}, 4 RSS queues};
+  \draw[link] (cx) -- node[right, font=\scriptsize]{10G SFP+} (nfp);
+  \node[box, fill=tzero, left=6mm of nfp, minimum width=30mm] (t0) {tier-0: \texttt{br-tier0}\\ kernel datapath};
+  \draw[link] (nfp) -- (t0);
+  \foreach \i/\x in {1/0mm, 2/40mm, 3/80mm} {
+    \node[box, fill=tone, minimum width=26mm] (b\i) at ($(t0.south west)+(\x+13mm,-21mm)$) {\texttt{br0-\i}\\vswitchd + datapath};
+    \node[box, fill=svc, below=4mm of b\i, minimum width=16mm] (s\i) {\texttt{svc\i}};
+    \node[ns, fit=(b\i)(s\i), inner sep=3pt, label={[font=\scriptsize,inner sep=1pt,anchor=south east]north east:\texttt{ovs-\i}}] {};
+    \draw[link] (t0.south) -- node[pos=.55, font=\scriptsize, fill=white, inner sep=1pt]{veth} (b\i.north);
+    \draw[link] (b\i) -- (s\i);
+  }
+  \node[ns, fit=(nfp)(t0)(b1)(b3)(s1)(s3), inner sep=6pt,
+        label={[font=\scriptsize,align=center]below:Server (AMD Ryzen 7 2700X, Ubuntu 24.04, OVS 3.3.9); tier-1 instances in network namespaces \texttt{ovs-1}--\texttt{ovs-3};\\ the tenant-side end of each veth is \texttt{uplink0}}] {};
+\end{tikzpicture}
+\end{document}

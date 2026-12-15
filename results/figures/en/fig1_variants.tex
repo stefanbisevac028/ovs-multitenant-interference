@@ -1,0 +1,47 @@
+% Figure 1: block diagrams of variants A0-A4; M = point where the received packets of a tenant are counted. Build: pdflatex fig1_variants.tex
+\documentclass[border=3pt]{standalone}
+\usepackage[T1]{fontenc}\usepackage{lmodern}\usepackage{tikz}\usetikzlibrary{calc}\usepackage{xcolor}\definecolor{svc}{HTML}{D9F0D3}\definecolor{tone}{HTML}{DCEAF7}\definecolor{tzero}{HTML}{FDE4C8}
+\begin{document}
+\tikzset{vbox/.style={draw,rounded corners=1pt,align=center,inner sep=2pt,font=\scriptsize},
+ vline/.style={thick},title/.style={font=\small\itshape,anchor=south}}
+\newcommand{\services}[1]{\foreach \i/\x in {1/0,2/23,3/46}{\node[vbox,fill=svc,minimum width=19mm] (#1s\i) at ($(#1)+(\x mm,0)$) {\texttt{svc\i}};}}
+\newcommand{\tiers}[4]{% #1 origin, #2 title, #3 caption, #4 cpu label
+ \node[title] at ($(#1)+(23mm,4mm)$) {#2};
+ \services{#1}
+ \foreach \i/\x/\c in {1/0/{4,12},2/23/{5,13},3/46/{6,14}}{
+  \node[vbox,fill=tone,minimum width=20mm,minimum height=15mm] (#1t\i) at ($(#1)+(\x mm,-16mm)$) {\texttt{ovs-\i}\\vswitchd\\datapath};
+  \draw[vline] (#1s\i)--(#1t\i);}
+ \node[vbox,fill=tzero,minimum width=66mm,minimum height=9mm] (#1t0) at ($(#1)+(23mm,-36mm)$) {tier-0: \texttt{br-tier0}, vswitchd + datapath\\NIC RX queue: IRQ + NAPI on CPU 0--3};
+ \foreach \i in {1,2,3}{\draw[vline] (#1t\i)--node[pos=.62,fill=white,inner sep=1pt,font=\tiny]{veth}(#1t0);}
+ \foreach \i/\c in {1/{4,12},2/{5,13},3/{6,14}}{
+  \ifx&#4&\else\node[font=\tiny,fill=white,inner sep=1pt] at ($(#1t\i.south)+(0,-2mm)$){#4 \c};\fi}
+ \node[font=\scriptsize,align=center,text width=70mm] at ($(#1)+(23mm,-47mm)$) {#3};}
+% measurement point: where the received packets of a tenant are counted
+\newcommand{\mpoint}[1]{\node[circle,draw=white,fill=red!80!black,text=white,font=\tiny\bfseries,inner sep=.8pt] at (#1.north east) {M};}
+\begin{tikzpicture}
+\coordinate (a) at (0,0); \coordinate (b) at (80mm,0); \coordinate (c) at (160mm,0);
+\coordinate (d) at (40mm,-62mm); \coordinate (e) at (120mm,-62mm);
+% (a) A0
+\node[title] at ($(a)+(23mm,4mm)$) {(a) A0: single shared bridge};
+\services{a}
+\node[vbox,fill=tzero,minimum width=66mm,minimum height=10mm] (ab) at ($(a)+(23mm,-16mm)$) {\texttt{br-tier0}};
+\foreach \i in {1,2,3}{\draw[vline](as\i)--(ab);}
+\node[vbox,fill=tzero,minimum width=66mm,minimum height=10mm] (ad) at ($(a)+(23mm,-32mm)$) {one vswitchd + one kernel datapath\\NIC RX queue: IRQ + NAPI on CPU 0--3};
+\draw[vline](ab)--(ad);
+\node[font=\scriptsize,align=center,text width=70mm] at ($(a)+(23mm,-47mm)$) {Shared processes, flow cache and CPU.};
+% (b) A1
+\node[title] at ($(b)+(23mm,4mm)$) {(b) A1: one bridge per tenant};
+\services{b}
+\foreach \i/\x in {1/0,2/23,3/46}{\node[vbox,fill=tone,minimum width=19mm] (bb\i) at ($(b)+(\x mm,-12mm)$){\texttt{br-\i}};\draw[vline](bs\i)--(bb\i);}
+\node[vbox,fill=tzero,minimum width=66mm] (bb0) at ($(b)+(23mm,-24mm)$){\texttt{br-tier0}};
+\foreach \i in {1,2,3}{\draw[vline](bb\i)--node[midway,fill=white,inner sep=1pt,font=\tiny]{patch}(bb0);}
+\node[vbox,fill=tzero,minimum width=66mm] (bd) at ($(b)+(23mm,-36mm)$){one vswitchd + one kernel datapath\\NIC RX queue: IRQ + NAPI on CPU 0--3};
+\draw[vline](bb0)--(bd);
+\node[font=\scriptsize,align=center,text width=70mm] at ($(b)+(23mm,-47mm)$){Logical bridges share processes and cache;\\the datapath sees one pass per packet.};
+% (c)-(e)
+\tiers{c}{(c) A2: one OVS instance per tenant}{Separate namespaces, processes and caches; the tenant\\end of each veth is \texttt{uplink0}; CPU remains shared.}{}
+\tiers{d}{(d) A3: A2 + cpuset}{cpuset limits where tier-1 processes may run;\\softirq processing is not moved.}{cpuset}
+\tiers{e}{(e) A4: A3 + per-tenant RPS}{RPS on \texttt{uplink0} moves tier-1 processing\\to the tenant's CPUs; tier-0 stays shared.}{CPU + RPS}
+\foreach \i in {1,2,3}{\mpoint{as\i}\mpoint{bs\i}\mpoint{ct\i}\mpoint{dt\i}\mpoint{et\i}}
+\end{tikzpicture}
+\end{document}

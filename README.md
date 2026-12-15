@@ -75,6 +75,10 @@ bash analysis/run_all.sh
 | `06_interference_law.py` | `table_rho`: stepen opterećenja ρ i isporuka min(1, 1/ρ) |
 | `07_loss_latency_tradeoff.py` | `table_loss_latency`: kompromis gubitka i latencije |
 | `08_paper_figures.py` | slike iz sekcije 5 rada: `k5_toplotna_mapa.pdf` (sl. 3), `k5_deljeno_jezgro.pdf` (sl. 4), `k5_okviri_tcp.pdf` (sl. 5), `k5_zakon_cena.pdf` (sl. 6) |
+| `09_figures_en.py` | iste slike na engleskom, u boji, kako stoje u radu: `results/figures/en/fig3_*` – `fig6_*` (PDF i PNG) |
+
+Blok-dijagrami (sl. 1 i 2) crtaju se iz `results/figures/en/fig1_variants.tex` i `fig2_testbed.tex`
+(`pdflatex fig1_variants.tex`), pa se svih šest slika iz rada dobija iz ovog repozitorijuma.
 
 
 

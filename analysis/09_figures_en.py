@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""English figures 3-6 for the journal version (reviewer items 12-17), grayscale-safe.
+"""English figures 3-6 of the paper, in colour (Okabe-Ito palette; line plots and scatter also differ by marker).
 Same data as 08_paper_figures.py. Output: results/figures/en/fig{3,4,5,6}_*.{pdf,png} (PNG at 600 dpi).
-Figures 1-2 (block diagrams) are drawn from paper/figures_en/*.tex.
+Figures 1-2 (block diagrams) are drawn from results/figures/en/fig1_variants.tex and fig2_testbed.tex (pdflatex).
 
   python3 analysis/09_figures_en.py
 """
@@ -24,12 +24,12 @@ BUDGET = list(csv.DictReader(open(os.path.join(PROC, "cpu_budget_runs.csv"))))
 MOD = {r["var"]: r for r in csv.DictReader(open(os.path.join(PROC, "rev_model.csv")))}
 RHO = json.load(open(os.path.join(PROC, "rev_interferencija.json")))
 V = ["A0", "A1", "A2", "A3", "A4"]
-# grayscale-safe styles: distinct markers, line styles, gray levels and hatches per variant
-STY = {"A0": dict(c="0.00", m="o", ls="-", h=""), "A1": dict(c="0.35", m="s", ls="--", h="..."),
-       "A2": dict(c="0.55", m="^", ls="-.", h="///"), "A3": dict(c="0.25", m="D", ls=":", h="xxx"),
-       "A4": dict(c="0.70", m="v", ls=(0, (5, 1)), h="\\\\\\")}
+# one colour, marker and line style per variant
+STY = {"A0": dict(c="#0072B2", m="o", ls="-"), "A1": dict(c="#E69F00", m="s", ls="--"),
+       "A2": dict(c="#D55E00", m="^", ls="-."), "A3": dict(c="#CC79A7", m="D", ls=":"),
+       "A4": dict(c="#009E73", m="v", ls=(0, (5, 1)))}
 plt.rcParams.update({"font.size": 8, "axes.spines.top": False, "axes.spines.right": False,
-                     "font.family": "DejaVu Sans", "hatch.linewidth": 0.6})
+                     "font.family": "DejaVu Sans"})
 PCT = mt.PercentFormatter(1.0, decimals=0)
 
 
@@ -61,16 +61,16 @@ def save(fig, name):
     print(name)
 
 
-# --- Figure 3: delivery heat map, single-hue monotonic scale capped at 100 % ---
+# --- Figure 3: delivery heat map, red (low) to green (full delivery), capped at 100 % ---
 CELLS = [("n", "same", "Narrow RPS, same queue\n(shared core)"), ("n", "diff", "Narrow RPS, different queues\n(separate cores)"),
          ("w", "same", "Wide RPS, same queue"), ("w", "diff", "Wide RPS, different queues")]
 M = np.array([[min(1.0, worst(v + r, c)) for v in V] for r, c, _ in CELLS])
 fig, ax = plt.subplots(figsize=(6.2, 2.5))
-im = ax.imshow(M, cmap="Greys_r", vmin=0.3, vmax=1.0, aspect="auto")
+im = ax.imshow(M, cmap="RdYlGn", vmin=0.3, vmax=1.0, aspect="auto")
 for i in range(M.shape[0]):
     for j in range(M.shape[1]):
         ax.text(j, i, f"{M[i, j] * 100:.0f}%", ha="center", va="center", fontsize=9, fontweight="bold",
-                color="black" if M[i, j] > 0.62 else "white")
+                color="white" if M[i, j] > 0.93 or M[i, j] < 0.4 else "black")
 ax.set_xticks(range(len(V)))
 ax.set_xticklabels(["A0\nflat", "A1\nbridge/tenant", "A2\nhierarchy", "A3\n+cpuset", "A4\n+RPS/tenant"])
 ax.set_yticks(range(len(CELLS)))
@@ -78,7 +78,7 @@ ax.set_yticklabels([c[2] for c in CELLS], fontsize=7)
 ax.tick_params(length=0)
 ax.set_xticks(np.arange(-0.5, len(V), 1), minor=True)
 ax.set_yticks(np.arange(-0.5, len(CELLS), 1), minor=True)
-ax.grid(which="minor", color="0.4", lw=0.6)
+ax.grid(which="minor", color="white", lw=1.2)
 ax.tick_params(which="minor", length=0)
 cb = fig.colorbar(im, ax=ax, fraction=0.04, pad=0.02)
 cb.set_label("estimated delivery", fontsize=7)
@@ -109,20 +109,20 @@ for v in ("A0", "A2", "A4"):
             axs[1].annotate("", xy=(x, y * 1.9), xytext=(x, y * 1.05), arrowprops=dict(arrowstyle="->", color=s["c"], lw=0.8))
 for v in ("A0", "A2"):
     lo, hi = float(MOD[v]["knee_lo"]), float(MOD[v]["knee_hi"])
-    axs[0].axvspan(lo, hi, color="0.85", zorder=0)
+    axs[0].axvspan(lo, hi, color=STY[v]["c"], alpha=0.15, lw=0, zorder=0)
     axs[0].text((lo + hi) / 2, 0.40, f"onset {v}", ha="center", fontsize=6.5, rotation=90)
 axs[0].set_ylim(0.3, 1.05)
 axs[0].yaxis.set_major_formatter(PCT)
-axs[0].set_xlabel("load recorded at tier0 [kpps]")
+axs[0].set_xlabel("load recorded at tier-0 [kpps]")
 axs[0].set_ylabel("estimated delivery\n(worse observed tenant)")
 axs[0].legend(fontsize=7, loc="lower left", frameon=False)
 axs[1].set_yscale("log")
 axs[1].set_ylim(0.1, 3000)
 axs[1].axhline(1.0, color="0.5", lw=0.6, ls="--")
 axs[1].text(0.02, 1.15, "1 ms", transform=axs[1].get_yaxis_transform(), fontsize=6.5, color="0.3", va="bottom")
-axs[1].set_xlabel("load recorded at tier0 [kpps]")
+axs[1].set_xlabel("load recorded at tier-0 [kpps]")
 axs[1].set_ylabel("p50 RTT [ms]")
-axs[1].legend(handles=[Line2D([], [], marker="^", mfc="white", mec="0.55", ls="none", label="A2: lower bound\n(histogram limit)")],
+axs[1].legend(handles=[Line2D([], [], marker="^", mfc="white", mec=STY["A2"]["c"], ls="none", label="A2: lower bound\n(histogram limit)")],
               fontsize=6.5, loc="lower right", frameon=False)
 fig.tight_layout()
 save(fig, "fig4_shared_core")
@@ -134,8 +134,8 @@ w = 0.26
 for k, v in enumerate(("A0", "A2", "A4")):
     s = STY[v]
     ys = [min(1.0, worst(f"{v}n{c}", "same")) for c, _ in COND]
-    bars = ax.bar([i + (k - 1) * w for i in range(len(COND))], ys, w, color="white" if s["h"] else s["c"],
-                  edgecolor="black", hatch=s["h"], lw=0.6, label=v)
+    bars = ax.bar([i + (k - 1) * w for i in range(len(COND))], ys, w, color=s["c"],
+                  edgecolor="black", lw=0.6, label=v)
     for b, y in zip(bars, ys):
         ax.text(b.get_x() + b.get_width() / 2, y + 0.015, f"{y * 100:.0f}", ha="center", fontsize=5.5)
 ax.set_xticks(range(len(COND)))
@@ -154,7 +154,7 @@ for v in ("A0", "A1", "A2", "A3"):
     s = STY[v]
     pts = [(r["rho"], r["meas"]) for r in RHO["rows"] if r["var"] == v]
     axs[0].scatter([q[0] for q in pts], [q[1] for q in pts], s=20, marker=s["m"],
-                   facecolors=s["c"] if v in ("A0", "A2") else "white", edgecolors=s["c"] if v in ("A0", "A2") else "black",
+                   facecolors=s["c"], edgecolors="black",
                    lw=0.8, label=v, zorder=3)
 xs = np.linspace(0.2, 1.6, 200)
 axs[0].plot(xs, np.minimum(1, 1 / xs), color="black", lw=1, label="min(1, 1/ρ)")
@@ -170,8 +170,8 @@ for v in ("A0", "A2"):
                med([f(r["softirq_cores"]) * 1e6 / f(r["tier0_pps"]) for r in rr if f(r["softirq_cores"]) and f(r["tier0_pps"])]))
 for k, v in enumerate(("A0", "A2")):
     e, sq = vals[v]
-    axs[1].bar(k - 0.19, e, 0.36, color="white", hatch="///", edgecolor="black", lw=0.6)
-    axs[1].bar(k + 0.19, sq, 0.36, color="0.45", edgecolor="black", lw=0.6)
+    axs[1].bar(k - 0.19, e, 0.36, color="#56B4E9", edgecolor="black", lw=0.6)
+    axs[1].bar(k + 0.19, sq, 0.36, color="#0072B2", edgecolor="black", lw=0.6)
 for idx, off in ((0, -0.19), (1, 0.19)):
     a0, a2 = vals["A0"][idx], vals["A2"][idx]
     axs[1].text(1 + off, a2 + 0.15, f"+{(a2 / a0 - 1) * 100:.0f}%", ha="center", fontsize=7)
@@ -179,8 +179,8 @@ axs[1].set_xticks(range(2))
 axs[1].set_xticklabels(["A0 flat", "A2 hierarchy"])
 axs[1].set_ylabel("µs per packet (median)")
 axs[1].set_ylim(0, max(vals["A2"]) * 1.45)
-axs[1].legend(handles=[Patch(facecolor="white", hatch="///", edgecolor="black", label="eBPF: time inside OVS"),
-                       Patch(facecolor="0.45", edgecolor="black", label="softirq: total time")],
+axs[1].legend(handles=[Patch(facecolor="#56B4E9", edgecolor="black", label="eBPF: time inside OVS"),
+                       Patch(facecolor="#0072B2", edgecolor="black", label="softirq: total time")],
               fontsize=6.5, loc="upper left", frameon=False)
 fig.tight_layout()
 save(fig, "fig6_rho_cost")
